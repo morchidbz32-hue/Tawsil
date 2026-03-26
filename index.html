@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AutoParts Pro - نظام إدارة مخزون قطع غيار السيارات</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <style>
+    :root {
+        --primary: #dc2626; --primary-dark: #b91c1c; --primary-light: #fef2f2;
+        --secondary: #f97316; --accent: #eab308; --accent2: #22c55e;
+        --info: #0ea5e9; --purple: #8b5cf6;
+        --bg: #f8fafc; --bg2: #f1f5f9; --surface: #ffffff; --surface2: #f8fafc;
+        --border: #e2e8f0; --border2: #cbd5e1; --text: #0f172a; --text2: #475569; --text3: #94a3b8;
+        --sidebar-w: 260px; --header-h: 65px;
+        --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.06);
+        --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+        --radius: 12px; --radius-sm: 8px; --radius-lg: 16px;
+        --transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { font-family:'Cairo',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; direction:rtl; font-size:14px; line-height:1.6; overflow-x:hidden; }
+    ::-webkit-scrollbar { width:6px; height:6px; }
+    ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+    #app { display:flex; min-height:100vh; }
+    .sidebar { width:var(--sidebar-w); background:var(--surface); border-left:1px solid var(--border); display:flex; flex-direction:column; position:fixed; top:0; right:0; bottom:0; z-index:1000; transition:var(--transition); box-shadow:2px 0 16px rgba(0,0,0,0.06); }
+    .sidebar-logo { height:var(--header-h); display:flex; align-items:center; padding:0 16px; border-bottom:1px solid var(--border); gap:12px; overflow:hidden; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); }
+    .sidebar-logo .logo-icon { width:42px; height:42px; background:rgba(255,255,255,0.2); border-radius:10px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:20px; flex-shrink:0; }
+    .sidebar-logo .logo-text { font-size:15px; font-weight:800; color:#fff; white-space:nowrap; }
+    .sidebar-logo .logo-sub { font-size:10px; color:rgba(255,255,255,0.8); white-space:nowrap; }
+    .sidebar-nav { flex:1; padding:10px 6px; overflow-y:auto; }
+    .nav-section { font-size:10px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:1px; padding:8px 12px 4px; }
+    .nav-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition); margin-bottom:2px; position:relative; overflow:hidden; }
+    .nav-item:hover { background:var(--primary-light); color:var(--primary); }
+    .nav-item.active { background:linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color:#fff; box-shadow:0 4px 12px rgba(220,38,38,0.3); }
+    .nav-item .nav-icon { width:22px; font-size:17px; text-align:center; flex-shrink:0; }
+    .nav-item .nav-label { font-weight:600; font-size:12px; white-space:nowrap; }
+    .nav-badge { margin-right:auto; background:var(--secondary); color:#fff; font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; min-width:18px; text-align:center; }
+    .nav-item.active .nav-badge { background:rgba(255,255,255,0.3); }
+    .sidebar-footer { padding:10px 6px; border-top:1px solid var(--border); }
+    .user-card { display:flex; align-items:center; gap:10px; padding:10px; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition); overflow:hidden; }
+    .user-card:hover { background:var(--bg); }
+    .user-avatar { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg, var(--primary), var(--secondary)); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:13px; flex-shrink:0; }
+    .user-info .user-name { font-weight:700; font-size:12px; }
+    .user-info .user-role { font-size:10px; color:var(--text3); }
+    .main-area { flex:1; margin-right:var(--sidebar-w); transition:var(--transition); min-height:100vh; display:flex; flex-direction:column; }
+    .header { height:var(--header-h); background:var(--surface); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 18px; gap:12px; position:sticky; top:0; z-index:900; box-shadow:0 1px 8px rgba(0,0,0,0.06); }
+    .header-toggle { width:38px; height:38px; border:none; background:transparent; cursor:pointer; border-radius:var(--radius-sm); display:flex; align-items:center; justify-content:center; font-size:17px; color:var(--text2); transition:var(--transition); }
+    .header-toggle:hover { background:var(--bg); color:var(--primary); }
+    .header-title { font-size:17px; font-weight:800; flex:1; }
+    .header-subtitle { font-size:11px; color:var(--text3); font-weight:400; display:block; }
+    .header-actions { display:flex; align-items:center; gap:8px; }
+    .header-btn { width:40px; height:40px; border:1px solid var(--border); background:var(--surface); border-radius:var(--radius-sm); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:15px; color:var(--text2); transition:var(--transition); position:relative; }
+    .header-btn:hover { background:var(--primary-light); border-color:var(--primary); color:var(--primary); }
+    .notif-dot { position:absolute; top:5px; right:5px; width:9px; height:9px; background:var(--secondary); border-radius:50%; border:2px solid var(--surface); animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+    .page-content { flex:1; padding:20px; overflow-y:auto; }
+    .page { display:none; }
+    .page.active { display:block; animation:fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    .card { background:var(--surface); border-radius:var(--radius); border:1px solid var(--border); box-shadow:var(--shadow); overflow:hidden; }
+    .card-header { padding:14px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .card-title { font-size:15px; font-weight:800; }
+    .card-body { padding:18px; }
+    .card-footer { padding:12px 18px; border-top:1px solid var(--border); background:var(--surface2); }
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:14px; margin-bottom:20px; }
+    .kpi-card { background:var(--surface); border-radius:var(--radius); border:1px solid var(--border); padding:16px; box-shadow:var(--shadow); display:flex; align-items:flex-start; gap:14px; transition:var(--transition); cursor:pointer; }
+    .kpi-card:hover { transform:translateY(-2px); box-shadow:var(--shadow-lg); }
+    .kpi-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+    .kpi-icon.blue { background:#eff6ff; color:var(--info); }
+    .kpi-icon.green { background:#ecfdf5; color:var(--accent2); }
+    .kpi-icon.orange { background:#fff7ed; color:var(--secondary); }
+    .kpi-icon.purple { background:#f5f3ff; color:var(--purple); }
+    .kpi-icon.red { background:#fef2f2; color:var(--primary); }
+    .kpi-icon.yellow { background:#fefce8; color:var(--accent); }
+    .kpi-info { flex:1; min-width:0; }
+    .kpi-label { font-size:11px; color:var(--text3); font-weight:600; margin-bottom:3px; }
+    .kpi-value { font-size:22px; font-weight:800; color:var(--text); line-height:1.2; }
+    .kpi-change { font-size:10px; margin-top:3px; font-weight:600; }
+    .kpi-change.up { color:var(--accent2); }
+    .kpi-change.down { color:var(--primary); }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+    .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+    .grid-4 { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
+    .btn { display:inline-flex; align-items:center; gap:6px; padding:9px 16px; border-radius:var(--radius-sm); border:none; cursor:pointer; font-family:'Cairo',sans-serif; font-size:12px; font-weight:700; transition:var(--transition); text-decoration:none; white-space:nowrap; }
+    .btn:disabled { opacity:0.5; cursor:not-allowed; }
+    .btn-primary { background:linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color:#fff; box-shadow:0 2px 8px rgba(220,38,38,0.25); }
+    .btn-primary:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 4px 16px rgba(220,38,38,0.35); }
+    .btn-secondary { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+    .btn-secondary:hover { background:var(--bg2); }
+    .btn-success { background:linear-gradient(135deg, var(--accent2), #16a34a); color:#fff; }
+    .btn-success:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(34,197,94,0.3); }
+    .btn-danger { background:linear-gradient(135deg, var(--primary), #991b1b); color:#fff; }
+    .btn-danger:hover { transform:translateY(-1px); }
+    .btn-warning { background:linear-gradient(135deg, var(--secondary), #ea580c); color:#fff; }
+    .btn-outline { background:transparent; border:1.5px solid var(--border2); color:var(--text2); }
+    .btn-outline:hover { border-color:var(--primary); color:var(--primary); background:var(--primary-light); }
+    .btn-sm { padding:6px 12px; font-size:11px; }
+    .btn-icon { padding:9px; min-width:36px; justify-content:center; }
+    .btn-lg { padding:12px 24px; font-size:14px; }
+    .form-group { margin-bottom:14px; }
+    .form-label { display:block; font-size:11px; font-weight:700; color:var(--text2); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.5px; }
+    .form-control { width:100%; padding:10px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-family:'Cairo',sans-serif; font-size:12px; color:var(--text); background:var(--surface); transition:var(--transition); outline:none; }
+    .form-control:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(220,38,38,0.1); }
+    select.form-control { cursor:pointer; }
+    textarea.form-control { resize:vertical; min-height:70px; }
+    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .table-container { overflow-x:auto; border-radius:var(--radius); border:1px solid var(--border); }
+    table { width:100%; border-collapse:collapse; }
+    thead { background:var(--surface2); }
+    th { padding:12px 14px; text-align:right; font-size:11px; font-weight:700; color:var(--text2); white-space:nowrap; border-bottom:2px solid var(--border); }
+    td { padding:12px 14px; border-bottom:1px solid var(--border); font-size:12px; }
+    tbody tr:hover { background:var(--primary-light); }
+    .badge { display:inline-flex; align-items:center; gap:3px; padding:3px 10px; border-radius:20px; font-size:10px; font-weight:700; }
+    .badge-success { background:#ecfdf5; color:#16a34a; }
+    .badge-danger { background:#fef2f2; color:#dc2626; }
+    .badge-warning { background:#fff7ed; color:#ea580c; }
+    .badge-info { background:#eff6ff; color:var(--info); }
+    .badge-secondary { background:var(--bg2); color:var(--text2); }
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(6px); z-index:2000; display:none; align-items:center; justify-content:center; padding:20px; }
+    .modal-overlay.open { display:flex; }
+    .modal { background:var(--surface); border-radius:var(--radius-lg); width:100%; max-width:650px; max-height:90vh; overflow-y:auto; box-shadow:0 24px 64px rgba(0,0,0,0.25); }
+    .modal-header { padding:18px 22px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+    .modal-title { font-size:16px; font-weight:800; }
+    .modal-close { width:34px; height:34px; border:none; background:var(--bg2); border-radius:8px; cursor:pointer; font-size:15px; color:var(--text2); }
+    .modal-close:hover { background:var(--primary); color:#fff; }
+    .modal-body { padding:22px; }
+    .modal-footer { padding:14px 22px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px; }
+    #toast-container { position:fixed; top:75px; left:18px; z-index:9999; display:flex; flex-direction:column; gap:8px; pointer-events:none; }
+    .toast { display:flex; align-items:center; gap:10px; padding:12px 18px; border-radius:var(--radius); background:var(--surface); box-shadow:var(--shadow-lg); border-right:4px solid var(--primary); min-width:280px; pointer-events:all; animation:toastIn 0.3s ease; font-size:12px; font-weight:600; }
+    .toast.success { border-color:var(--accent2); }
+    .toast.error { border-color:var(--primary); }
+    .toast.warning { border-color:var(--secondary); }
+    @keyframes toastIn { from { opacity:0; transform:translateX(-20px); } to { opacity:1; transform:translateX(0); } }
+    .progress { height:8px; background:var(--border); border-radius:4px; overflow:hidden; }
+    .progress-fill { height:100%; border-radius:4px; background:linear-gradient(90deg, var(--primary), var(--secondary)); }
+    .search-bar { position:relative; flex:1; max-width:350px; }
+    .search-bar i { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text3); }
+    .search-bar input { width:100%; padding:10px 14px 10px 38px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-family:'Cairo',sans-serif; font-size:12px; outline:none; transition:var(--transition); }
+    .search-bar input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(220,38,38,0.1); }
+    .part-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; transition:var(--transition); cursor:pointer; }
+    .part-card:hover { transform:translateY(-2px); box-shadow:var(--shadow-lg); border-color:var(--primary); }
+    .part-image { width:100%; height:120px; background:var(--bg2); border-radius:var(--radius-sm); display:flex; align-items:center; justify-content:center; font-size:40px; color:var(--text3); margin-bottom:12px; }
+    .part-name { font-weight:700; font-size:13px; margin-bottom:4px; }
+    .part-code { font-size:10px; color:var(--text3); margin-bottom:8px; }
+    .part-price { font-size:16px; font-weight:800; color:var(--primary); }
+    .part-stock { font-size:11px; margin-top:6px; }
+    .stock-high { color:var(--accent2); }
+    .stock-low { color:var(--primary); }
+    .stock-medium { color:var(--secondary); }
+    .category-chip { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:20px; font-size:10px; font-weight:600; background:var(--bg2); color:var(--text2); margin:2px; }
+    .category-chip.active { background:var(--primary); color:#fff; }
+    .order-status { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:20px; font-size:11px; font-weight:700; }
+    .status-pending { background:#fef3c7; color:#d97706; }
+    .status-processing { background:#dbeafe; color:#2563eb; }
+    .status-shipped { background:#e0e7ff; color:#4338ca; }
+    .status-delivered { background:#d1fae5; color:#059669; }
+    .status-cancelled { background:#fee2e2; color:#dc2626; }
+    .delivery-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:12px; }
+    .delivery-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .delivery-id { font-weight:800; font-size:14px; }
+    .delivery-route { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text2); }
+    .delivery-route i { color:var(--primary); }
+    .toggle-switch { width:40px; height:22px; background:var(--border2); border-radius:11px; position:relative; cursor:pointer; transition:all 0.3s; }
+    .toggle-switch::after { content:''; position:absolute; width:18px; height:18px; background:#fff; border-radius:50%; top:2px; right:2px; transition:all 0.3s; }
+    .toggle-switch.on { background:var(--primary); }
+    .toggle-switch.on::after { right:20px; }
+    .dashboard-grid { display:grid; grid-template-columns:repeat(12, 1fr); gap:16px; }
+    .dashboard-col-3 { grid-column:span 3; }
+    .dashboard-col-4 { grid-column:span 4; }
+    .dashboard-col-6 { grid-column:span 6; }
+    .dashboard-col-8 { grid-column:span 8; }
+    .dashboard-col-12 { grid-column:span 12; }
+    @media (max-width: 1024px) {
+        .sidebar { width:65px; }
+        .sidebar .logo-text, .sidebar .logo-sub, .sidebar .nav-label, .sidebar .nav-badge, .sidebar .nav-section, .sidebar .user-info { display:none !important; }
+        .main-area { margin-right:65px; }
+        .grid-2, .grid-3, .grid-4 { grid-template-columns:1fr; }
+        .dashboard-col-3, .dashboard-col-4, .dashboard-col-6, .dashboard-col-8 { grid-column:span 12; }
+    }
+    @media (max-width: 768px) {
+        :root { --sidebar-w: 260px; --header-h: 60px; }
+        .sidebar { width: var(--sidebar-w); transform: translateX(100%); box-shadow: -4px 0 24px rgba(0,0,0,0.2); }
+        .sidebar .logo-text, .sidebar .logo-sub, .sidebar .nav-label, .sidebar .nav-badge, .sidebar .nav-section, .sidebar .user-info { display: block !important; }
+        .sidebar.mobile-open { transform: translateX(0); }
+        .main-area { margin-right: 0; }
+        .header { padding: 0 12px; }
+        .page-content { padding: 14px; }
+        .kpi-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+        .sidebar, .header, .no-print { display:none !important; }
+        .main-area { margin-right:0 !important; }
+        body { background:#fff; }
+        .page { display:none !important; }
+        .page.active { display:block !important; }
+        .card { box-shadow:none; border:1px solid #ddd; }
+    }
+    </style>
+</head>
+<body>
+<div id="toast-container"></div>
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOnOverlay(event)">
+    <div class="modal" id="modal-box">
+        <div class="modal-header">
+            <span class="modal-title" id="modal-title">عنوان النافذة</span>
+            <button class="modal-close" onclick="closeModal()" title="إغلاق"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body" id="modal-body"></div>
+        <div class="modal-footer" id="modal-footer"></div>
+    </div>
+</div>
+<div class="mobile-menu-overlay" id="mobile-menu-overlay" onclick="closeMobileMenu()" style="position:fixed; inset:0; background:rgba(0,0,0,0.5); backdrop-filter:blur(4px); z-index:999; display:none; opacity:0; transition:opacity 0.3s ease;"></div>
+<div id="app">
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-icon"><i class="fas fa-car"></i></div>
+        <div>
+            <div class="logo-text">AutoParts Pro</div>
+            <div class="logo-sub">نظام إدارة قطع الغيار</div>
+        </div>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-section">القائمة الرئيسية</div>
+        <div class="nav-item active" onclick="navigate('dashboard')">
+            <span class="nav-icon"><i class="fas fa-chart-pie"></i></span>
+            <span class="nav-label">لوحة التحكم</span>
+        </div>
+        <div class="nav-item" onclick="navigate('inventory')">
+            <span class="nav-icon"><i class="fas fa-boxes"></i></span>
+            <span class="nav-label">المخزون</span>
+        </div>
+        <div class="nav-item" onclick="navigate('parts')">
+            <span class="nav-icon"><i class="fas fa-cogs"></i></span>
+            <span class="nav-label">قطع الغيار</span>
+        </div>
+        <div class="nav-item" onclick="navigate('orders')">
+            <span class="nav-icon"><i class="fas fa-shopping-cart"></i></span>
+            <span class="nav-label">الطلبات</span>
+            <span class="nav-badge" id="order-badge">5</span>
+        </div>
+        <div class="nav-item" onclick="navigate('deliveries')">
+            <span class="nav-icon"><i class="fas fa-shipping-fast"></i></span>
+            <span class="nav-label">التوصيل</span>
+        </div>
+        <div class="nav-section">الإدارة</div>
+        <div class="nav-item" onclick="navigate('suppliers')">
+            <span class="nav-icon"><i class="fas fa-truck"></i></span>
+            <span class="nav-label">الموردين</span>
+        </div>
+        <div class="nav-item" onclick="navigate('customers')">
+            <span class="nav-icon"><i class="fas fa-users"></i></span>
+            <span class="nav-label">العملاء</span>
+        </div>
+        <div class="nav-item" onclick="navigate('invoices')">
+            <span class="nav-icon"><i class="fas fa-file-invoice"></i></span>
+            <span class="nav-label">الفواتير</span>
+        </div>
+        <div class="nav-section">التقارير</div>
+        <div class="nav-item" onclick="navigate('reports')">
+            <span class="nav-icon"><i class="fas fa-chart-bar"></i></span>
+            <span class="nav-label">التقارير</span>
+        </div>
+        <div class="nav-item" onclick="navigate('settings')">
+            <span class="nav-icon"><i class="fas fa-cog"></i></span>
+            <span class="nav-label">الإعدادات</span>
+        </div>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="user-card" onclick="navigate('settings')">
+            <div class="user-avatar">م</div>
+            <div class="user-info">
+                <div class="user-name">مدير النظام</div>
+                <div class="user-role">مدير المخزن</div>
+            </div>
+        </div>
+    </div>
+</aside>
+<main class="main-area" id="main-area">
+<header class="header">
+    <button class="header-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div style="flex:1">
+        <span class="header-title" id="page-title">لوحة التحكم</span>
+        <span class="header-subtitle" id="page-subtitle">نظرة شاملة على المخزون والمبيعات</span>
+    </div>
+    <div class="header-actions">
+        <button class="header-btn" onclick="syncData()" title="مزامنة"><i class="fas fa-sync-alt"></i></button>
+        <button class="header-btn" onclick="showNotifications()" title="الإشعارات"><i class="fas fa-bell"></i><span class="notif-dot"></span></button>
+        <button class="header-btn" onclick="scanBarcode()" title="مسح الباركود"><i class="fas fa-barcode"></i></button>
+    </div>
+</header>
+<div class="page-content">
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+    <div class="dashboard-grid">
+        <div class="dashboard-col-12">
+            <div class="kpi-grid">
+                <div class="kpi-card" onclick="navigate('inventory')">
+                    <div class="kpi-icon blue"><i class="fas fa-boxes"></i></div>
+                    <div class="kpi-info">
+                        <div class="kpi-label">إجمالي القطع</div>
+                        <div class="kpi-value">2,847</div>
+                        <div class="kpi-change up"><i class="fas fa-arrow-up"></i> +125 هذا الشهر</div>
+                    </div>
+                </div>
+                <div class="kpi-card" onclick="navigate('orders')">
+                    <div class="kpi-icon orange"><i class="fas fa-shopping-cart"></i></div>
+                    <div class="kpi-info">
+                        <div class="kpi-label">الطلبات الجديدة</div>
+                        <div class="kpi-value">18</div>
+                        <div class="kpi-change up"><i class="fas fa-arrow-up"></i> +5 اليوم</div>
+                    </div>
+                </div>
+                <div class="kpi-card" onclick="navigate('deliveries')">
+                    <div class="kpi-icon green"><i class="fas fa-shipping-fast"></i></div>
+                    <div class="kpi-info">
+                        <div class="kpi-label">قيد التوصيل</div>
+                        <div class="kpi-value">12</div>
+                        <div class="kpi-change up"><i class="fas fa-check"></i> 8 تم التسليم</div>
+                    </div>
+                </div>
+                <div class="kpi-card" onclick="navigate('invoices')">
+                    <div class="kpi-icon purple"><i class="fas fa-money-bill-wave"></i></div>
+                    <div class="kpi-info">
+                        <div class="kpi-label">المبيعات اليوم</div>
+                        <div class="kpi-value">245K دج</div>
+                        <div class="kpi-change up"><i class="fas fa-chart-line"></i> +12%</div>
+                    </div>
+                </div>
+                <div class="kpi-card" onclick="navigate('inventory')">
+                    <div class="kpi-icon red"><i class="fas fa-exclamation-triangle"></i></div>
+                    <div class="kpi-info">
+                        <div class="kpi-label">قطع منخفضة</div>
+                        <div class="kpi-value">23</div>
+                        <div class="kpi-change down"><i class="fas fa-arrow-down"></i> يحتاج تجديد</div>
+                    </div>
+                </div>
+                <div class="kpi-card" onclick="navigate('customers')">
+                    <div class="kpi-icon yellow"><i class="fas fa-users"></i></div>
+                    <div class="kpi-info">
+                        <div class="kpi-label">العملاء النشطين</div>
+                        <div class="kpi-value">156</div>
+                        <div class="kpi-change up"><i class="fas fa-user-plus"></i> +8 جديد</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="dashboard-col-8">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-chart-line" style="color:var(--primary)"></i> حركة المبيعات</span>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-sm btn-outline">أسبوع</button>
+                        <button class="btn btn-sm btn-primary">شهر</button>
+                        <button class="btn btn-sm btn-outline">سنة</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div style="height:280px;"><canvas id="salesChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="dashboard-col-4">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-chart-pie" style="color:var(--secondary)"></i> توزيع المبيعات</span>
+                </div>
+                <div class="card-body">
+                    <div style="height:280px;"><canvas id="categoryChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="dashboard-col-6">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-fire" style="color:var(--primary)"></i> أكثر القطع مبيعاً</span>
+                    <button class="btn btn-sm btn-outline" onclick="navigate('parts')">عرض الكل</button>
+                </div>
+                <div class="card-body">
+                    <div class="table-container">
+                        <table>
+                            <thead><tr><th>القطعة</th><th>الكود</th><th>المبيعات</th><th>الإيرادات</th></tr></thead>
+                            <tbody>
+                                <tr><td><i class="fas fa-oil-can" style="color:var(--secondary);"></i> زيت محرك 5W30</td><td>OIL-5W30</td><td>245</td><td>122K دج</td></tr>
+                                <tr><td><i class="fas fa-circle" style="color:#333;"></i> فلتر زيت</td><td>FIL-OIL-01</td><td>198</td><td>59K دج</td></tr>
+                                <tr><td><i class="fas fa-circle" style="color:#666;"></i> فلتر هواء</td><td>FIL-AIR-02</td><td>156</td><td>47K دج</td></tr>
+                                <tr><td><i class="fas fa-battery-full" style="color:var(--accent2);"></i> بطارية 60Ah</td><td>BAT-60AH</td><td>89</td><td>267K دج</td></tr>
+                                <tr><td><i class="fas fa-circle" style="color:#999;"></i> تيل فرامل</td><td>BRK-PAD-01</td><td>78</td><td>39K دج</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="dashboard-col-6">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-exclamation-circle" style="color:var(--primary)"></i> قطع تحتاج تجديد</span>
+                    <button class="btn btn-sm btn-outline" onclick="navigate('inventory')">عرض الكل</button>
+                </div>
+                <div class="card-body">
+                    <div class="table-container">
+                        <table>
+                            <thead><tr><th>القطعة</th><th>الكود</th><th>المخزون</th><th>الحد الأدنى</th></tr></thead>
+                            <tbody>
+                                <tr><td><i class="fas fa-oil-can" style="color:var(--secondary);"></i> زيت محرك 10W40</td><td>OIL-10W40</td><td><span class="badge badge-danger">5</span></td><td>20</td></tr>
+                                <tr><td><i class="fas fa-circle" style="color:#333;"></i> فلتر زيت ديزل</td><td>FIL-DIESEL</td><td><span class="badge badge-danger">3</span></td><td>15</td></tr>
+                                <tr><td><i class="fas fa-bolt" style="color:#fbbf24;"></i> شمعات إشعال</td><td>SPK-PLG-01</td><td><span class="badge badge-warning">8</span></td><td>25</td></tr>
+                                <tr><td><i class="fas fa-wind" style="color:#06b6d4;"></i> فلتر تكييف</td><td>FIL-AC-01</td><td><span class="badge badge-warning">10</span></td><td>20</td></tr>
+                                <tr><td><i class="fas fa-tint" style="color:#3b82f6;"></i> سائل تبريد</td><td>COOLANT-01</td><td><span class="badge badge-warning">12</span></td><td>30</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="dashboard-col-12">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-shipping-fast" style="color:var(--accent2)"></i> حالة التوصيل الحالية</span>
+                    <button class="btn btn-sm btn-outline" onclick="navigate('deliveries')">عرض الكل</button>
+                </div>
+                <div class="card-body">
+                    <div class="grid-4">
+                        <div class="delivery-card">
+                            <div class="delivery-header">
+                                <span class="delivery-id">#DEL-2026-001</span>
+                                <span class="order-status status-shipped"><i class="fas fa-truck"></i> قيد التوصيل</span>
+                            </div>
+                            <div class="delivery-route">
+                                <i class="fas fa-map-marker-alt"></i> الجزائر العاصمة <i class="fas fa-arrow-left"></i> وهران
+                            </div>
+                            <div style="margin-top:12px; font-size:11px; color:var(--text3);">
+                                <i class="fas fa-clock"></i> وقت التسليم المتوقع: 14:30
+                            </div>
+                            <div class="progress" style="margin-top:10px;">
+                                <div class="progress-fill" style="width:65%;"></div>
+                            </div>
+                        </div>
+                        <div class="delivery-card">
+                            <div class="delivery-header">
+                                <span class="delivery-id">#DEL-2026-002</span>
+                                <span class="order-status status-processing"><i class="fas fa-box"></i> قيد التجهيز</span>
+                            </div>
+                            <div class="delivery-route">
+                                <i class="fas fa-map-marker-alt"></i> الجزائر العاصمة <i class="fas fa-arrow-left"></i> قسنطينة
+                            </div>
+                            <div style="margin-top:12px; font-size:11px; color:var(--text3);">
+                                <i class="fas fa-clock"></i> وقت التسليم المتوقع: 16:00
+                            </div>
+                            <div class="progress" style="margin-top:10px;">
+                                <div class="progress-fill" style="width:30%;"></div>
+                            </div>
+                        </div>
+                        <div class="delivery-card">
+                            <div class="delivery-header">
+                                <span class="delivery-id">#DEL-2026-003</span>
+                                <span class="order-status status-delivered"><i class="fas fa-check-circle"></i> تم التسليم</span>
+                            </div>
+                            <div class="delivery-route">
+                                <i class="fas fa-map-marker-alt"></i> الجزائر العاصمة <i class="fas fa-arrow-left"></i> عنابة
+                            </div>
+                            <div style="margin-top:12px; font-size:11px; color:var(--text3);">
+                                <i class="fas fa-clock"></i> تم التسليم في: 10:45
+                            </div>
+                            <div class="progress" style="margin-top:10px;">
+                                <div class="progress-fill" style="width:100%; background:var(--accent2);"></div>
+                            </div>
+                        </div>
+                        <div class="delivery-card">
+                            <div class="delivery-header">
+                                <span class="delivery-id">#DEL-2026-004</span>
+                                <span class="order-status status-pending"><i class="fas fa-clock"></i> بانتظار الشحن</span>
+                            </div>
+                            <div class="delivery-route">
+                                <i class="fas fa-map-marker-alt"></i> الجزائر العاصمة <i class="fas fa-arrow-left"></i> تلمسان
+                            </div>
+                            <div style="margin-top:12px; font-size:11px; color:var(--text3);">
+                                <i class="fas fa-clock"></i> وقت التسليم المتوقع: غداً
+                            </div>
+                            <div class="progress" style="margin-top:10px;">
+                                <div class="progress-fill" style="width:10%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- INVENTORY PAGE -->
+<div class="page" id="page-inventory">
+    <div style="display:flex; gap:12px; margin-bottom:18px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="openAddPartModal()"><i class="fas fa-plus"></i> إضافة قطعة</button>
+        <button class="btn btn-success" onclick="openImportModal()"><i class="fas fa-file-import"></i> استيراد</button>
+        <button class="btn btn-outline" onclick="exportInventory()"><i class="fas fa-file-export"></i> تصدير</button>
+        <div class="search-bar">
+            <i class="fas fa-search"></i>
+            <input type="text" id="inventory-search" placeholder="بحث في المخزون..." onkeyup="searchInventory()">
+        </div>
+        <select class="form-control" style="width:150px;" onchange="filterCategory(this.value)">
+            <option value="">جميع الفئات</option>
+            <option value="engine">محرك</option>
+            <option value="brakes">فرامل</option>
+            <option value="electrical">كهرباء</option>
+            <option value="suspension">تعليق</option>
+            <option value="body">هيكل</option>
+        </select>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title"><i class="fas fa-boxes" style="color:var(--primary)"></i> جرد المخزون</span>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-sm btn-outline" onclick="printInventory()"><i class="fas fa-print"></i> طباعة</button>
+                <button class="btn btn-sm btn-outline" onclick="refreshInventory()"><i class="fas fa-sync-alt"></i> تحديث</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table id="inventory-table">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" onchange="toggleAllCheckboxes(this)"></th>
+                            <th>الكود</th>
+                            <th>الصورة</th>
+                            <th>اسم القطعة</th>
+                            <th>الفئة</th>
+                            <th>المخزون</th>
+                            <th>الحد الأدنى</th>
+                            <th>سعر الشراء</th>
+                            <th>سعر البيع</th>
+                            <th>المورد</th>
+                            <th>الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><input type="checkbox"></td>
+                            <td><span class="badge badge-secondary">OIL-5W30</span></td>
+                            <td><div style="width:50px; height:50px; background:var(--bg2); border-radius:8px; display:flex; align-items:center; justify-content:center;"><i class="fas fa-oil-can" style="color:var(--text3);"></i></div></td>
+                            <td><strong>زيت محرك 5W30</strong><br><small style="color:var(--text3);">Castrol Magnatec</small></td>
+                            <td><span class="category-chip">محرك</span></td>
+                            <td><span class="badge badge-success">45</span></td>
+                            <td>20</td>
+                            <td>350 دج</td>
+                            <td>500 دج</td>
+                            <td>Castrol Algeria</td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button> <button class="btn btn-sm btn-outline"><i class="fas fa-trash"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><input type="checkbox"></td>
+                            <td><span class="badge badge-secondary">FIL-OIL-01</span></td>
+                            <td><div style="width:50px; height:50px; background:var(--bg2); border-radius:8px; display:flex; align-items:center; justify-content:center;"><i class="fas fa-circle" style="color:var(--text3);"></i></div></td>
+                            <td><strong>فلتر زيت</strong><br><small style="color:var(--text3);">Bosch</small></td>
+                            <td><span class="category-chip">محرك</span></td>
+                            <td><span class="badge badge-success">78</span></td>
+                            <td>30</td>
+                            <td>180 دج</td>
+                            <td>300 دج</td>
+                            <td>Bosch Algeria</td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button> <button class="btn btn-sm btn-outline"><i class="fas fa-trash"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><input type="checkbox"></td>
+                            <td><span class="badge badge-secondary">BRK-PAD-01</span></td>
+                            <td><div style="width:50px; height:50px; background:var(--bg2); border-radius:8px; display:flex; align-items:center; justify-content:center;"><i class="fas fa-circle" style="color:var(--text3);"></i></div></td>
+                            <td><strong>تيل فرامل أمامي</strong><br><small style="color:var(--text3);">Brembo</small></td>
+                            <td><span class="category-chip">فرامل</span></td>
+                            <td><span class="badge badge-warning">15</span></td>
+                            <td>20</td>
+                            <td>350 دج</td>
+                            <td>500 دج</td>
+                            <td>Brembo MEA</td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button> <button class="btn btn-sm btn-outline"><i class="fas fa-trash"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><input type="checkbox"></td>
+                            <td><span class="badge badge-secondary">BAT-60AH</span></td>
+                            <td><div style="width:50px; height:50px; background:var(--bg2); border-radius:8px; display:flex; align-items:center; justify-content:center;"><i class="fas fa-battery-full" style="color:var(--text3);"></i></div></td>
+                            <td><strong>بطارية 60Ah</strong><br><small style="color:var(--text3);">Varta Blue Dynamic</small></td>
+                            <td><span class="category-chip">كهرباء</span></td>
+                            <td><span class="badge badge-success">22</span></td>
+                            <td>10</td>
+                            <td>2,500 دج</td>
+                            <td>3,500 دج</td>
+                            <td>Varta Algeria</td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button> <button class="btn btn-sm btn-outline"><i class="fas fa-trash"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><input type="checkbox"></td>
+                            <td><span class="badge badge-secondary">SPK-PLG-01</span></td>
+                            <td><div style="width:50px; height:50px; background:var(--bg2); border-radius:8px; display:flex; align-items:center; justify-content:center;"><i class="fas fa-bolt" style="color:var(--text3);"></i></div></td>
+                            <td><strong>شمعات إشعال</strong><br><small style="color:var(--text3);">NGK Iridium</small></td>
+                            <td><span class="category-chip">كهرباء</span></td>
+                            <td><span class="badge badge-danger">8</span></td>
+                            <td>25</td>
+                            <td>450 دج</td>
+                            <td>700 دج</td>
+                            <td>NGK Algeria</td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button> <button class="btn btn-sm btn-outline"><i class="fas fa-trash"></i></button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer" style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:12px; color:var(--text3);">عرض 5 من 2,847 قطعة</span>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-sm btn-outline" disabled><i class="fas fa-chevron-right"></i></button>
+                <button class="btn btn-sm btn-primary">1</button>
+                <button class="btn btn-sm btn-outline">2</button>
+                <button class="btn btn-sm btn-outline">3</button>
+                <button class="btn btn-sm btn-outline"><i class="fas fa-chevron-left"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PARTS PAGE -->
+<div class="page" id="page-parts">
+    <div style="display:flex; gap:12px; margin-bottom:18px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="openAddPartModal()"><i class="fas fa-plus"></i> قطعة جديدة</button>
+        <div class="search-bar">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="بحث عن قطعة...">
+        </div>
+        <select class="form-control" style="width:140px;">
+            <option>جميع الماركات</option>
+            <option>Hyundai</option>
+            <option>Kia</option>
+            <option>Toyota</option>
+            <option>Volkswagen</option>
+            <option>Renault</option>
+        </select>
+    </div>
+    <div class="grid-4">
+        <div class="part-card" onclick="showPartDetails('OIL-5W30')">
+            <div class="part-image"><i class="fas fa-oil-can"></i></div>
+            <div class="part-name">زيت محرك 5W30</div>
+            <div class="part-code">OIL-5W30 | Castrol</div>
+            <div class="part-price">500 دج</div>
+            <div class="part-stock stock-high"><i class="fas fa-check-circle"></i> متوفر (45)</div>
+        </div>
+        <div class="part-card" onclick="showPartDetails('FIL-OIL-01')">
+            <div class="part-image"><i class="fas fa-filter"></i></div>
+            <div class="part-name">فلتر زيت</div>
+            <div class="part-code">FIL-OIL-01 | Bosch</div>
+            <div class="part-price">300 دج</div>
+            <div class="part-stock stock-high"><i class="fas fa-check-circle"></i> متوفر (78)</div>
+        </div>
+        <div class="part-card" onclick="showPartDetails('BRK-PAD-01')">
+            <div class="part-image"><i class="fas fa-circle"></i></div>
+            <div class="part-name">تيل فرامل أمامي</div>
+            <div class="part-code">BRK-PAD-01 | Brembo</div>
+            <div class="part-price">500 دج</div>
+            <div class="part-stock stock-medium"><i class="fas fa-exclamation-circle"></i> منخفض (15)</div>
+        </div>
+        <div class="part-card" onclick="showPartDetails('BAT-60AH')">
+            <div class="part-image"><i class="fas fa-battery-full"></i></div>
+            <div class="part-name">بطارية 60Ah</div>
+            <div class="part-code">BAT-60AH | Varta</div>
+            <div class="part-price">3,500 دج</div>
+            <div class="part-stock stock-high"><i class="fas fa-check-circle"></i> متوفر (22)</div>
+        </div>
+        <div class="part-card" onclick="showPartDetails('SPK-PLG-01')">
+            <div class="part-image"><i class="fas fa-bolt"></i></div>
+            <div class="part-name">شمعات إشعال</div>
+            <div class="part-code">SPK-PLG-01 | NGK</div>
+            <div class="part-price">700 دج</div>
+            <div class="part-stock stock-low"><i class="fas fa-times-circle"></i> نفاد (8)</div>
+        </div>
+        <div class="part-card" onclick="showPartDetails('SUS-SHOCK-01')">
+            <div class="part-image"><i class="fas fa-compress-arrows-alt"></i></div>
+            <div class="part-name">مساعد أمامي</div>
+            <div class="part-code">SUS-SHOCK-01 | KYB</div>
+            <div class="part-price">4,500 دج</div>
+            <div class="part-stock stock-high"><i class="fas fa-check-circle"></i> متوفر (18)</div>
+        </div>
+        <div class="part-card" onclick="showPartDetails('TIRE-195-65')">
+            <div class="part-image"><i class="fas fa-circle"></i></div>
+            <div class="part-name">إطار 195/65 R15</div>
+            <div class="part-code">TIRE-195-65 | Michelin</div>
+            <div class="part-price">8,500 دج</div>
+            <div class="part-stock stock-high"><i class="fas fa-check-circle"></i> متوفر (32)</div>
+        </div>
+        <div class="part-card" onclick="showPartDetails('WIP-BLADE-01')">
+            <div class="part-image"><i class="fas fa-wind"></i></div>
+            <div class="part-name">مساحات زجاج</div>
+            <div class="part-code">WIP-BLADE-01 | Bosch</div>
+            <div class="part-price">850 دج</div>
+            <div class="part-stock stock-medium"><i class="fas fa-exclamation-circle"></i> منخفض (12)</div>
+        </div>
+    </div>
+</div>
+
+<!-- ORDERS PAGE -->
+<div class="page" id="page-orders">
+    <div style="display:flex; gap:12px; margin-bottom:18px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="openNewOrderModal()"><i class="fas fa-plus"></i> طلب جديد</button>
+        <div class="search-bar">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="بحث في الطلبات...">
+        </div>
+        <select class="form-control" style="width:140px;">
+            <option value="">جميع الحالات</option>
+            <option value="pending">بانتظار التأكيد</option>
+            <option value="processing">قيد التجهيز</option>
+            <option value="shipped">تم الشحن</option>
+            <option value="delivered">تم التسليم</option>
+        </select>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title"><i class="fas fa-shopping-cart" style="color:var(--primary)"></i> قائمة الطلبات</span>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-sm btn-outline" onclick="exportOrders()"><i class="fas fa-download"></i> تصدير</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>رقم الطلب</th>
+                            <th>التاريخ</th>
+                            <th>العميل</th>
+                            <th>عدد القطع</th>
+                            <th>المجموع</th>
+                            <th>الحالة</th>
+                            <th>الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>#ORD-2026-001</strong></td>
+                            <td>03/02/2026</td>
+                            <td>أحمد محمد</td>
+                            <td>5</td>
+                            <td>3,250 دج</td>
+                            <td><span class="order-status status-pending"><i class="fas fa-clock"></i> بانتظار التأكيد</span></td>
+                            <td><button class="btn btn-sm btn-primary">تأكيد</button> <button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><strong>#ORD-2026-002</strong></td>
+                            <td>03/02/2026</td>
+                            <td>علي حسن</td>
+                            <td>3</td>
+                            <td>1,850 دج</td>
+                            <td><span class="order-status status-processing"><i class="fas fa-box"></i> قيد التجهيز</span></td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><strong>#ORD-2026-003</strong></td>
+                            <td>02/02/2026</td>
+                            <td>خالد عمر</td>
+                            <td>8</td>
+                            <td>12,400 دج</td>
+                            <td><span class="order-status status-shipped"><i class="fas fa-truck"></i> تم الشحن</span></td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><strong>#ORD-2026-004</strong></td>
+                            <td>01/02/2026</td>
+                            <td>سامي رشيد</td>
+                            <td>2</td>
+                            <td>7,000 دج</td>
+                            <td><span class="order-status status-delivered"><i class="fas fa-check-circle"></i> تم التسليم</span></td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><strong>#ORD-2026-005</strong></td>
+                            <td>01/02/2026</td>
+                            <td>يوسف كريم</td>
+                            <td>4</td>
+                            <td>2,100 دج</td>
+                            <td><span class="order-status status-pending"><i class="fas fa-clock"></i> بانتظار التأكيد</span></td>
+                            <td><button class="btn btn-sm btn-primary">تأكيد</button> <button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DELIVERIES PAGE -->
+<div class="page" id="page-deliveries">
+    <div style="display:flex; gap:12px; margin-bottom:18px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="openNewDeliveryModal()"><i class="fas fa-plus"></i> شحنة جديدة</button>
+        <button class="btn btn-success" onclick="trackDelivery()"><i class="fas fa-map-marker-alt"></i> تتبع شحنة</button>
+        <div class="search-bar">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="بحث في الشحنات...">
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title"><i class="fas fa-shipping-fast" style="color:var(--accent2)"></i> إدارة الشحنات</span>
+        </div>
+        <div class="card-body">
+            <div class="grid-2">
+                <div class="delivery-card">
+                    <div class="delivery-header">
+                        <span class="delivery-id">#DEL-2026-001</span>
+                        <span class="order-status status-shipped"><i class="fas fa-truck"></i> قيد التوصيل</span>
+                    </div>
+                    <div style="margin-top:12px;">
+                        <p style="font-size:12px; margin-bottom:6px;"><strong>العميل:</strong> أحمد محمد</p>
+                        <p style="font-size:12px; margin-bottom:6px;"><strong>الهاتف:</strong> 0550 123 456</p>
+                        <p style="font-size:12px; margin-bottom:6px;"><strong>العنوان:</strong> الجزائر العاصمة - باب الزوار</p>
+                    </div>
+                    <div class="delivery-route" style="margin-top:12px;">
+                        <i class="fas fa-map-marker-alt"></i> المستودع <i class="fas fa-arrow-left"></i> الجزائر العاصمة
+                    </div>
+                    <div style="margin-top:12px; font-size:11px; color:var(--text3);">
+                        <i class="fas fa-clock"></i> وقت التسليم المتوقع: 14:30
+                    </div>
+                    <div class="progress" style="margin-top:12px;">
+                        <div class="progress-fill" style="width:65%;"></div>
+                    </div>
+                    <div style="margin-top:12px; display:flex; gap:8px;">
+                        <button class="btn btn-sm btn-primary"><i class="fas fa-phone"></i> اتصال</button>
+                        <button class="btn btn-sm btn-outline"><i class="fas fa-map"></i> الموقع</button>
+                        <button class="btn btn-sm btn-success"><i class="fas fa-check"></i> تسليم</button>
+                    </div>
+                </div>
+                <div class="delivery-card">
+                    <div class="delivery-header">
+                        <span class="delivery-id">#DEL-2026-002</span>
+                        <span class="order-status status-processing"><i class="fas fa-box"></i> قيد التجهيز</span>
+                    </div>
+                    <div style="margin-top:12px;">
+                        <p style="font-size:12px; margin-bottom:6px;"><strong>العميل:</strong> علي حسن</p>
+                        <p style="font-size:12px; margin-bottom:6px;"><strong>الهاتف:</strong> 0660 987 654</p>
+                        <p style="font-size:12px; margin-bottom:6px;"><strong>العنوان:</strong> قسنطينة - وسط المدينة</p>
+                    </div>
+                    <div class="delivery-route" style="margin-top:12px;">
+                        <i class="fas fa-map-marker-alt"></i> المستودع <i class="fas fa-arrow-left"></i> قسنطينة
+                    </div>
+                    <div style="margin-top:12px; font-size:11px; color:var(--text3);">
+                        <i class="fas fa-clock"></i> وقت التسليم المتوقع: 16:00
+                    </div>
+                    <div class="progress" style="margin-top:12px;">
+                        <div class="progress-fill" style="width:30%;"></div>
+                    </div>
+                    <div style="margin-top:12px; display:flex; gap:8px;">
+                        <button class="btn btn-sm btn-primary"><i class="fas fa-phone"></i> اتصال</button>
+                        <button class="btn btn-sm btn-outline" disabled><i class="fas fa-map"></i> الموقع</button>
+                        <button class="btn btn-sm btn-outline" disabled>تسليم</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SUPPLIERS PAGE -->
+<div class="page" id="page-suppliers">
+    <div style="display:flex; gap:12px; margin-bottom:18px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="openAddSupplierModal()"><i class="fas fa-plus"></i> مورد جديد</button>
+        <div class="search-bar">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="بحث في الموردين...">
+        </div>
+    </div>
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-header">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <div style="width:50px; height:50px; background:linear-gradient(135deg, #dc2626, #b91c1c); border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-size:20px;">
+                        <i class="fas fa-oil-can"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight:800; font-size:15px;">Castrol Algeria</div>
+                        <div style="font-size:11px; color:var(--text3);">زيوت وشحوم</div>
+                    </div>
+                </div>
+                <span class="badge badge-success">نشط</span>
+            </div>
+            <div class="card-body">
+                <p style="font-size:12px; margin-bottom:6px;"><i class="fas fa-phone" style="color:var(--primary);"></i> 023 45 67 89</p>
+                <p style="font-size:12px; margin-bottom:6px;"><i class="fas fa-envelope" style="color:var(--primary);"></i> contact@castrol.dz</p>
+                <p style="font-size:12px; margin-bottom:6px;"><i class="fas fa-map-marker-alt" style="color:var(--primary);"></i> الجزائر العاصمة - رويبة</p>
+                <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+                    <div style="display:flex; justify-content:space-between; font-size:12px;">
+                        <span>عدد الطلبات: 45</span>
+                        <span>إجمالي المشتريات: 1.2M دج</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer" style="display:flex; gap:8px;">
+                <button class="btn btn-sm btn-primary" style="flex:1;">طلب جديد</button>
+                <button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <div style="width:50px; height:50px; background:linear-gradient(135deg, #0ea5e9, #0284c7); border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-size:20px;">
+                        <i class="fas fa-car-battery"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight:800; font-size:15px;">Varta Algeria</div>
+                        <div style="font-size:11px; color:var(--text3);">بطاريات</div>
+                    </div>
+                </div>
+                <span class="badge badge-success">نشط</span>
+            </div>
+            <div class="card-body">
+                <p style="font-size:12px; margin-bottom:6px;"><i class="fas fa-phone" style="color:var(--primary);"></i> 023 98 76 54</p>
+                <p style="font-size:12px; margin-bottom:6px;"><i class="fas fa-envelope" style="color:var(--primary);"></i> info@varta.dz</p>
+                <p style="font-size:12px; margin-bottom:6px;"><i class="fas fa-map-marker-alt" style="color:var(--primary);"></i> وهران - الصناعية</p>
+                <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+                    <div style="display:flex; justify-content:space-between; font-size:12px;">
+                        <span>عدد الطلبات: 28</span>
+                        <span>إجمالي المشتريات: 850K دج</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer" style="display:flex; gap:8px;">
+                <button class="btn btn-sm btn-primary" style="flex:1;">طلب جديد</button>
+                <button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CUSTOMERS PAGE -->
+<div class="page" id="page-customers">
+    <div style="display:flex; gap:12px; margin-bottom:18px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="openAddCustomerModal()"><i class="fas fa-plus"></i> عميل جديد</button>
+        <div class="search-bar">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="بحث في العملاء...">
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title"><i class="fas fa-users" style="color:var(--primary)"></i> قائمة العملاء</span>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>العميل</th>
+                            <th>الهاتف</th>
+                            <th>المدينة</th>
+                            <th>عدد الطلبات</th>
+                            <th>إجمالي المشتريات</th>
+                            <th>آخر طلب</th>
+                            <th>الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>أحمد محمد</strong></td>
+                            <td>0550 123 456</td>
+                            <td>الجزائر العاصمة</td>
+                            <td>12</td>
+                            <td>45,200 دج</td>
+                            <td>03/02/2026</td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button> <button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><strong>علي حسن</strong></td>
+                            <td>0660 987 654</td>
+                            <td>قسنطينة</td>
+                            <td>8</td>
+                            <td>28,500 دج</td>
+                            <td>03/02/2026</td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button> <button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><strong>خالد عمر</strong></td>
+                            <td>0770 456 789</td>
+                            <td>وهران</td>
+                            <td>15</td>
+                            <td>67,800 دج</td>
+                            <td>02/02/2026</td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button> <button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><strong>سامي رشيد</strong></td>
+                            <td>0555 111 222</td>
+                            <td>عنابة</td>
+                            <td>5</td>
+                            <td>18,900 دج</td>
+                            <td>01/02/2026</td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button> <button class="btn btn-sm btn-outline"><i class="fas fa-edit"></i></button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- INVOICES PAGE -->
+<div class="page" id="page-invoices">
+    <div style="display:flex; gap:12px; margin-bottom:18px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="openNewInvoiceModal()"><i class="fas fa-plus"></i> فاتورة جديدة</button>
+        <div class="search-bar">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="بحث في الفواتير...">
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title"><i class="fas fa-file-invoice" style="color:var(--primary)"></i> الفواتير</span>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>رقم الفاتورة</th>
+                            <th>التاريخ</th>
+                            <th>العميل</th>
+                            <th>المبلغ</th>
+                            <th>الحالة</th>
+                            <th>الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>#INV-2026-001</strong></td>
+                            <td>03/02/2026</td>
+                            <td>أحمد محمد</td>
+                            <td>3,250 دج</td>
+                            <td><span class="badge badge-success">مدفوعة</span></td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button> <button class="btn btn-sm btn-outline"><i class="fas fa-print"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><strong>#INV-2026-002</strong></td>
+                            <td>03/02/2026</td>
+                            <td>علي حسن</td>
+                            <td>1,850 دج</td>
+                            <td><span class="badge badge-warning">معلقة</span></td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button> <button class="btn btn-sm btn-outline"><i class="fas fa-print"></i></button></td>
+                        </tr>
+                        <tr>
+                            <td><strong>#INV-2026-003</strong></td>
+                            <td>02/02/2026</td>
+                            <td>خالد عمر</td>
+                            <td>12,400 دج</td>
+                            <td><span class="badge badge-success">مدفوعة</span></td>
+                            <td><button class="btn btn-sm btn-outline"><i class="fas fa-eye"></i></button> <button class="btn btn-sm btn-outline"><i class="fas fa-print"></i></button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- REPORTS PAGE -->
+<div class="page" id="page-reports">
+    <div class="grid-2">
+        <div class="card" onclick="generateReport('sales')" style="cursor:pointer;">
+            <div class="card-body" style="text-align:center; padding:30px;">
+                <i class="fas fa-chart-line" style="font-size:50px; color:var(--primary); margin-bottom:16px;"></i>
+                <h4 style="font-size:16px; font-weight:800; margin-bottom:8px;">تقرير المبيعات</h4>
+                <p style="font-size:12px; color:var(--text3);">PDF/Excel - شامل</p>
+            </div>
+        </div>
+        <div class="card" onclick="generateReport('inventory')" style="cursor:pointer;">
+            <div class="card-body" style="text-align:center; padding:30px;">
+                <i class="fas fa-boxes" style="font-size:50px; color:var(--secondary); margin-bottom:16px;"></i>
+                <h4 style="font-size:16px; font-weight:800; margin-bottom:8px;">تقرير المخزون</h4>
+                <p style="font-size:12px; color:var(--text3);">PDF/Excel - شامل</p>
+            </div>
+        </div>
+        <div class="card" onclick="generateReport('customers')" style="cursor:pointer;">
+            <div class="card-body" style="text-align:center; padding:30px;">
+                <i class="fas fa-users" style="font-size:50px; color:var(--accent2); margin-bottom:16px;"></i>
+                <h4 style="font-size:16px; font-weight:800; margin-bottom:8px;">تقرير العملاء</h4>
+                <p style="font-size:12px; color:var(--text3);">PDF/Excel - شامل</p>
+            </div>
+        </div>
+        <div class="card" onclick="generateReport('suppliers')" style="cursor:pointer;">
+            <div class="card-body" style="text-align:center; padding:30px;">
+                <i class="fas fa-truck" style="font-size:50px; color:var(--info); margin-bottom:16px;"></i>
+                <h4 style="font-size:16px; font-weight:800; margin-bottom:8px;">تقرير الموردين</h4>
+                <p style="font-size:12px; color:var(--text3);">PDF/Excel - شامل</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SETTINGS PAGE -->
+<div class="page" id="page-settings">
+    <div class="grid-2" style="align-items:start;">
+        <div>
+            <div class="card" style="margin-bottom:18px;">
+                <div class="card-header"><span class="card-title"><i class="fas fa-store" style="color:var(--primary)"></i> معلومات المتجر</span></div>
+                <div class="card-body">
+                    <div class="form-group"><label class="form-label">اسم المتجر</label><input type="text" class="form-control" value="AutoParts Pro"></div>
+                    <div class="form-row">
+                        <div class="form-group"><label class="form-label">الهاتف</label><input type="text" class="form-control" value="023 45 67 89"></div>
+                        <div class="form-group"><label class="form-label">البريد الإلكتروني</label><input type="email" class="form-control" value="info@autoparts.dz"></div>
+                    </div>
+                    <div class="form-group"><label class="form-label">العنوان</label><input type="text" class="form-control" value="الجزائر العاصمة - رويبة"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><span class="card-title"><i class="fas fa-bell" style="color:var(--secondary)"></i> الإشعارات</span></div>
+                <div class="card-body">
+                    <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border);"><div><div style="font-size:13px; font-weight:700;">تنبيهات المخزون المنخفض</div><div style="font-size:11px; color:var(--text3);">إشعار عند نقص القطع</div></div><div class="toggle-switch on" onclick="toggleSwitch(this)"></div></div>
+                    <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border);"><div><div style="font-size:13px; font-weight:700;">تنبيهات الطلبات الجديدة</div><div style="font-size:11px; color:var(--text3);">إشعار فوري عند طلب جديد</div></div><div class="toggle-switch on" onclick="toggleSwitch(this)"></div></div>
+                    <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 0;"><div><div style="font-size:13px; font-weight:700;">تنبيهات التوصيل</div><div style="font-size:11px; color:var(--text3);">إشعار بحالة الشحنات</div></div><div class="toggle-switch on" onclick="toggleSwitch(this)"></div></div>
+                </div>
+            </div>
+        </div>
+        <div>
+            <div class="card" style="margin-bottom:18px;">
+                <div class="card-header"><span class="card-title"><i class="fas fa-database" style="color:var(--primary)"></i> النسخ الاحتياطي</span></div>
+                <div class="card-body">
+                    <div style="display:flex; gap:10px;">
+                        <button class="btn btn-primary" onclick="backupNow()"><i class="fas fa-download"></i> نسخ الآن</button>
+                        <button class="btn btn-outline" onclick="restoreBackup()"><i class="fas fa-upload"></i> استعادة</button>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><span class="card-title"><i class="fas fa-palette" style="color:var(--primary)"></i> المظهر</span></div>
+                <div class="card-body">
+                    <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 0;"><div><div style="font-size:13px; font-weight:700;">الوضع الليلي</div></div><div class="toggle-switch" onclick="toggleDarkMode(this)"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+<div class="page-footer" style="text-align:center; padding:18px; color:var(--text3); font-size:11px; border-top:1px solid var(--border); margin-top:18px;">
+    AutoParts Pro v1.0 &copy; 2026 | جميع الحقوق محفوظة
+</div>
+</main>
+</div>
+<script>
+const DB = { parts: [], orders: [], deliveries: [], suppliers: [], customers: [], invoices: [], settings: {} };
+let currentPage = 'dashboard';
+function toast(msg, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    const icons = { success: 'check-circle', error: 'times-circle', warning: 'exclamation-triangle', info: 'info-circle' };
+    el.innerHTML = `<i class="fas fa-${icons[type]}"></i><span>${msg}</span>`;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+}
+function navigate(page) {
+    currentPage = page;
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const pageEl = document.getElementById(`page-${page}`);
+    if (pageEl) pageEl.classList.add('active');
+    const navItems = document.querySelectorAll('.nav-item');
+    const pages = ['dashboard', 'inventory', 'parts', 'orders', 'deliveries', 'suppliers', 'customers', 'invoices', 'reports', 'settings'];
+    const idx = pages.indexOf(page);
+    if (idx >= 0 && navItems[idx]) navItems[idx].classList.add('active');
+    const titles = {
+        dashboard: ['لوحة التحكم', 'نظرة شاملة على المخزون والمبيعات'],
+        inventory: ['المخزون', 'إدارة المخزون والجرد'],
+        parts: ['قطع الغيار', 'عرض وإدارة قطع الغيار'],
+        orders: ['الطلبات', 'إدارة طلبات العملاء'],
+        deliveries: ['التوصيل', 'متابعة حالة الشحنات'],
+        suppliers: ['الموردين', 'إدارة الموردين'],
+        customers: ['العملاء', 'إدارة قاعدة العملاء'],
+        invoices: ['الفواتير', 'إدارة الفواتير والمدفوعات'],
+        reports: ['التقارير', 'التقارير والإحصائيات'],
+        settings: ['الإعدادات', 'إعدادات النظام']
+    };
+    document.getElementById('page-title').textContent = titles[page]?.[0] || page;
+    document.getElementById('page-subtitle').textContent = titles[page]?.[1] || '';
+    closeMobileMenu();
+    window.scrollTo(0, 0);
+}
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('mobile-menu-overlay');
+    if (window.innerWidth <= 768) {
+        sidebar.classList.toggle('mobile-open');
+        overlay.style.display = sidebar.classList.contains('mobile-open') ? 'block' : 'none';
+        setTimeout(() => overlay.style.opacity = sidebar.classList.contains('mobile-open') ? '1' : '0', 10);
+    }
+}
+function closeMobileMenu() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('mobile-menu-overlay');
+    sidebar.classList.remove('mobile-open');
+    overlay.style.opacity = '0';
+    setTimeout(() => overlay.style.display = 'none', 300);
+}
+function openModal(title, body, footer = '') {
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-body').innerHTML = body;
+    document.getElementById('modal-footer').innerHTML = footer;
+    document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+function closeModalOnOverlay(e) { if (e.target.id === 'modal-overlay') closeModal(); }
+function toggleSwitch(el) { el.classList.toggle('on'); }
+function toggleDarkMode(el) { el.classList.toggle('on'); document.body.classList.toggle('dark-mode'); toast(el.classList.contains('on') ? 'تم تفعيل الوضع الليلي' : 'تم إلغاء الوضع الليلي', 'info'); }
+function syncData() { toast('جاري المزامنة...', 'info'); setTimeout(() => toast('تمت المزامنة بنجاح', 'success'), 1000); }
+function showNotifications() { toast('لا توجد إشعارات جديدة', 'info'); }
+function scanBarcode() { toast('جاري فتح الماسح...', 'info'); }
+function openAddPartModal() { toast('سيتم فتح نموذج إضافة قطعة', 'info'); }
+function openImportModal() { toast('سيتم فتح نموذج الاستيراد', 'info'); }
+function exportInventory() { toast('جاري تصدير المخزون...', 'info'); }
+function printInventory() { toast('جاري الطباعة...', 'info'); }
+function refreshInventory() { toast('جاري التحديث...', 'info'); }
+function searchInventory() { const term = document.getElementById('inventory-search').value; if (term.length > 2) toast(`جاري البحث عن: ${term}`, 'info'); }
+function filterCategory(cat) { if (cat) toast(`تصفية حسب: ${cat}`, 'info'); }
+function toggleAllCheckboxes(cb) { document.querySelectorAll('#inventory-table tbody input[type="checkbox"]').forEach(c => c.checked = cb.checked); }
+function showPartDetails(code) { toast(`عرض تفاصيل القطعة: ${code}`, 'info'); }
+function openNewOrderModal() { toast('سيتم فتح نموذج طلب جديد', 'info'); }
+function exportOrders() { toast('جاري تصدير الطلبات...', 'info'); }
+function openNewDeliveryModal() { toast('سيتم فتح نموذج شحنة جديدة', 'info'); }
+function trackDelivery() { toast('جاري فتح نافذة التتبع...', 'info'); }
+function openAddSupplierModal() { toast('سيتم فتح نموذج إضافة مورد', 'info'); }
+function openAddCustomerModal() { toast('سيتم فتح نموذج إضافة عميل', 'info'); }
+function openNewInvoiceModal() { toast('سيتم فتح نموذج فاتورة جديدة', 'info'); }
+function generateReport(type) { const names = { sales: 'المبيعات', inventory: 'المخزون', customers: 'العملاء', suppliers: 'الموردين' }; toast(`جاري إنشاء تقرير ${names[type]}...`, 'info'); setTimeout(() => toast('تم إنشاء التقرير', 'success'), 1500); }
+function backupNow() { toast('جاري إنشاء نسخة احتياطية...', 'info'); setTimeout(() => toast('تم إنشاء النسخة', 'success'), 1000); }
+function restoreBackup() { toast('جاري استعادة البيانات...', 'info'); }
+function initCharts() {
+    const salesCtx = document.getElementById('salesChart');
+    if (salesCtx) {
+        new Chart(salesCtx, {
+            type: 'line',
+            data: { labels: ['1', '5', '10', '15', '20', '25', '30'], datasets: [{ label: 'المبيعات', data: [45, 52, 38, 65, 48, 72, 58], borderColor: '#dc2626', backgroundColor: 'rgba(220,38,38,0.1)', fill: true, tension: 0.4 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+    }
+    const catCtx = document.getElementById('categoryChart');
+    if (catCtx) {
+        new Chart(catCtx, {
+            type: 'doughnut',
+            data: { labels: ['محرك', 'فرامل', 'كهرباء', 'تعليق', 'هيكل'], datasets: [{ data: [35, 20, 25, 12, 8], backgroundColor: ['#dc2626', '#f97316', '#0ea5e9', '#22c55e', '#8b5cf6'] }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo', size: 10 } } } } }
+        });
+    }
+}
+document.addEventListener('DOMContentLoaded', () => { initCharts(); });
+</script>
+</body>
+</html>
